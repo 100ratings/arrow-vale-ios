@@ -1,0 +1,27 @@
+name: Build ARM64 IPA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Sources/**'
+      - 'Tests/**'
+      - 'Scripts/**'
+      - '.github/workflows/ios.yml'
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode and SDK
+        run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
+      - name: Compile, test and package
+        run: bash Scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArrowVale-arm64
+          path: build/ArrowVale.ipa
+          if-no-files-found: error
+          retention-days: 7
