@@ -1,0 +1,28 @@
+name: Acidus Safari experimental iOS library
+on:
+  push:
+    branches:
+      - acidus-safari-experimental
+    paths:
+      - AcidusSafari.m
+      - .github/workflows/acidus-safari.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile for iPhone arm64
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.5 -fobjc-arc -dynamiclib -fPIC -O2 -framework UIKit -framework Foundation -framework QuartzCore -install_name '@executable_path/Frameworks/AcidusSafari.dylib' -o AcidusSafari.dylib AcidusSafari.m
+          file AcidusSafari.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcidusSafari-ios-arm64
+          path: AcidusSafari.dylib
+          if-no-files-found: error
+          retention-days: 7
