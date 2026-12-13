@@ -99,21 +99,36 @@ static void replacementContainerDidLoad(id self, SEL sel) {
   styleToolbar(ivarObject(content, "toolbar"));
 }
 
-__attribute__((constructor)) static void install(void) {
+static BOOL addressInstalled = NO;
+static BOOL toolbarInstalled = NO;
+static BOOL containerInstalled = NO;
+
+static void installHooks(void) {
   Class address = objc_getClass("_TtC4Mata17BrowserAddressBar");
-  if (address) {
+  if (address && !addressInstalled) {
     Method m = class_getInstanceMethod(address, @selector(layoutSubviews));
-    if (m) oldAddressLayout = method_setImplementation(m, (IMP)replacementAddressLayout);
+    if (m) {
+      oldAddressLayout = method_setImplementation(m, (IMP)replacementAddressLayout);
+      addressInstalled = YES;
+    }
   }
   Class toolbar = objc_getClass("_TtC4Mata14BrowserToolbar");
-  if (toolbar) {
+  if (toolbar && !toolbarInstalled) {
     SEL sel = @selector(layoutSubviews);
     oldToolbarLayout = class_getMethodImplementation(class_getSuperclass(toolbar), sel);
-    class_addMethod(toolbar, sel, (IMP)replacementToolbarLayout, "v@:");
+    if (class_addMethod(toolbar, sel, (IMP)replacementToolbarLayout, "v@:")) toolbarInstalled = YES;
   }
   Class container = objc_getClass("_TtC4Mata30BrowserContainerViewController");
-  if (container) {
+  if (container && !containerInstalled) {
     Method m = class_getInstanceMethod(container, @selector(viewDidLoad));
-    if (m) oldContainerDidLoad = method_setImplementation(m, (IMP)replacementContainerDidLoad);
+    if (m) {
+      oldContainerDidLoad = method_setImplementation(m, (IMP)replacementContainerDidLoad);
+      containerInstalled = YES;
+    }
   }
+}
+
+__attribute__((constructor)) static void patchEntry(void) {
+  installHooks();
+  dispatch_async(dispatch_get_main_queue(), ^{ installHooks(); });
 }
